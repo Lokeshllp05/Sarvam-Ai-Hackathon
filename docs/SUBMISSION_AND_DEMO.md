@@ -37,24 +37,15 @@ Use only synthetic or permissioned data in screenshots, logs, and the demo video
 
 ---
 
-## 4. Vercel Deployment & Final Release Gate Checklist
+## 4. Live Deployment & Final Release Gate Checklist
 
-1. **Rotate keys before public submission:** Regenerate `SARVAM_API_KEY` and Supabase API keys if they were pasted into any chat/log during development.
-2. **Push latest code to GitHub:**
-   ```powershell
-   git status --short   # confirm .env.local is NOT listed
-   git add .
-   git commit -m "feat(day2-5): complete Memory Bridge, Reconnect, Voice Studio, Continuity, and docs"
-   git push origin main
-   ```
-3. **Deploy on Vercel:**
-   - Import `Lokeshllp05/Sarvam-Ai-Hackathon` on [vercel.com/new](https://vercel.com/new).
-   - Add Environment Variables in Vercel Project Settings:
-     - `NEXT_PUBLIC_SUPABASE_URL`
-     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-     - `SARVAM_API_KEY`
-   - Deploy over HTTPS (required for browser microphone `MediaRecorder`).
-4. **Update Supabase Production Auth Redirects:**
-   - In Supabase **Authentication → URL Configuration**, set **Site URL** to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/auth/callback` to **Redirect URLs**.
-5. **Final Manual Checks on Live Vercel URL:**
-   - Sign up with a clean demo account, test microphone `MediaRecorder` over HTTPS, verify mobile viewports (`320px/375px/768px`), capture 5–6 real screenshots, record the 2–3 minute demo video, and submit the official Sarvam Year-End Hackathon form.
+- **Live Production URL:** `https://bandham-ai.vercel.app` (Vercel project `bandham-ai`, linked to `Lokeshllp05/Sarvam-Ai-Hackathon` `main` branch with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SARVAM_API_KEY` configured).
+
+1. **Configure Supabase Production Auth Redirects (required for signup/login on Vercel):**
+   - Open Supabase **Authentication → URL Configuration**.
+   - Set **Site URL** to `https://bandham-ai.vercel.app`.
+   - Add `https://bandham-ai.vercel.app/auth/callback` under **Redirect URLs** and click **Save**.
+2. **Rotate keys before final judging:**
+   - Regenerate `SARVAM_API_KEY` (Sarvam Indus dashboard) and Supabase keys if they were pasted into any chat/log during development, update them in Vercel Project **Settings → Environment Variables**, and redeploy.
+3. **Final Manual Checks on `https://bandham-ai.vercel.app`:**
+   - Sign up with a clean synthetic demo account, test microphone `MediaRecorder` over HTTPS, verify mobile viewports (`320px/375px/768px`), capture 5–6 real screenshots, record the 2–3 minute demo video, and submit the official Sarvam Year-End Hackathon form.

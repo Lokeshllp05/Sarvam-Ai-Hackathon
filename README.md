@@ -2,6 +2,9 @@
 
 > **AI that brings people together, then gets out of the way.**
 
+- **Live App:** https://bandham-ai.vercel.app
+- **GitHub:** https://github.com/Lokeshllp05/Sarvam-Ai-Hackathon
+
 A multilingual relationship-reconnection assistant built for the **Sarvam AI Year-End Hackathon 2026** (*Call Family More* track) by **A V S D Lokesh**.
 
 ---
@@ -157,4 +160,5 @@ The following checks were executed directly against the codebase, live Supabase 
 
 ## Demo & Submission Guide
 
-See [docs/SUBMISSION_AND_DEMO.md](docs/SUBMISSION_AND_DEMO.md) for the 3-minute demo script, synthetic demo data, and Vercel deployment checklist.
+- **Live Production App:** https://bandham-ai.vercel.app
+- **Submission & 3-Minute Demo Script:** [docs/SUBMISSION_AND_DEMO.md](docs/SUBMISSION_AND_DEMO.md)
