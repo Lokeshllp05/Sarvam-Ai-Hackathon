@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Loader2, Mic, RotateCcw, Square, Upload } from "lucide-react";
 import { MAX_AUDIO_DURATION_SECONDS } from "@/lib/validations/memory";
+import { convertRecordedBlobToWav } from "@/lib/audio/wav-encoder";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -207,13 +208,9 @@ export function VoiceRecorder({
     setTranscribing(true);
 
     try {
+      const prepared = await convertRecordedBlobToWav(audioBlob);
       const formData = new FormData();
-      const ext = audioBlob.type.includes("mp4")
-        ? "m4a"
-        : audioBlob.type.includes("ogg")
-          ? "ogg"
-          : "webm";
-      formData.append("audio", audioBlob, `memory.${ext}`);
+      formData.append("audio", prepared.blob, prepared.filename);
       formData.append(
         "duration_seconds",
         String(Math.max(1, elapsedSeconds || 1))

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { encodeAudioBufferToWav } from "@/lib/audio/wav-encoder";
 import { extractJsonPayload } from "@/lib/sarvam/memory-ai";
 import {
   MAX_AUDIO_BYTES,
   memoryAiFullOutputSchema,
+  normalizeMimeType,
   validateAudioFileMeta,
 } from "@/lib/validations/memory";
 
@@ -84,5 +86,27 @@ describe("extractJsonPayload", () => {
       summary: "Valid",
       topics: ["garden"],
     });
+  });
+});
+
+describe("normalizeMimeType & encodeAudioBufferToWav", () => {
+  it("strips codec suffixes from MediaRecorder MIME types", () => {
+    expect(normalizeMimeType("audio/webm;codecs=opus")).toBe("audio/webm");
+    expect(normalizeMimeType("audio/ogg; codecs=opus")).toBe("audio/ogg");
+  });
+
+  it("encodes PCM audio into a valid RIFF WAVE blob", async () => {
+    const samples = new Float32Array([0, 0.5, -0.5, 0.25]);
+    const fakeBuffer = {
+      sampleRate: 16000,
+      getChannelData: () => samples,
+    } as unknown as AudioBuffer;
+
+    const wav = encodeAudioBufferToWav(fakeBuffer);
+    expect(wav.type).toBe("audio/wav");
+    const bytes = new Uint8Array(await wav.arrayBuffer());
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("RIFF");
+    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe("WAVE");
+    expect(bytes.length).toBe(44 + samples.length * 2);
   });
 });

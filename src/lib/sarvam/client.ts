@@ -123,8 +123,15 @@ export async function transcribeWithSaaras(params: {
   languageCode?: string;
   mode?: "transcribe" | "codemix";
 }): Promise<SaarasTranscribeResult> {
+  // Sarvam STT rejects MIME parameters like ";codecs=opus" (e.g. audio/webm;codecs=opus).
+  const baseMime = params.file.type.split(";")[0]?.trim().toLowerCase();
+  const normalizedBlob =
+    baseMime && baseMime !== params.file.type
+      ? new Blob([await params.file.arrayBuffer()], { type: baseMime })
+      : params.file;
+
   const formData = new FormData();
-  formData.append("file", params.file, params.filename);
+  formData.append("file", normalizedBlob, params.filename);
   formData.append("model", "saaras:v4");
   formData.append("mode", params.mode ?? "transcribe");
   if (params.languageCode) {
