@@ -40,8 +40,9 @@ export const reconnectDraftItemSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(5, "Draft cannot be empty")
-    .max(600, "Draft must be 600 characters or fewer"),
+    .min(10, "Draft must be a complete message")
+    .max(600, "Draft must be 600 characters or fewer")
+    .refine((val) => !/^\.{2,}$/.test(val), "Draft cannot be a placeholder"),
 });
 
 export const reconnectAiOutputSchema = z.object({

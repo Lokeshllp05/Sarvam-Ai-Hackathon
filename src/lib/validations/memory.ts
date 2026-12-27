@@ -71,8 +71,9 @@ export const memorySuggestionSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(3, "Suggestion cannot be empty")
-    .max(320, "Suggestion must be 320 characters or fewer"),
+    .min(10, "Suggestion must be a complete sentence")
+    .max(320, "Suggestion must be 320 characters or fewer")
+    .refine((val) => !/^\.{2,}$/.test(val), "Suggestion cannot be a placeholder"),
 });
 
 export const memoryAnalysisSchema = z.object({

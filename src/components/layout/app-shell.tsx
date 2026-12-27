@@ -101,7 +101,7 @@ export function AppShell({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {userEmail && (
-              <span className="hidden xl:inline-block truncate max-w-40 text-xs text-muted-foreground mr-1">
+              <span className="hidden 2xl:inline-block truncate max-w-36 text-xs text-muted-foreground mr-1">
                 {userEmail}
               </span>
             )}

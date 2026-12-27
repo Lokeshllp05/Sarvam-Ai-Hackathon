@@ -32,11 +32,11 @@ ${params.situation}
 
 Generate EXACTLY 3 respectful reconnection drafts for the user to review and edit before deciding whether to share or call.
 Return a JSON object with key "drafts" containing 3 objects in this exact order:
-1. {"style": "casual", "text": "..."} — light, relaxed, low-pressure check-in
-2. {"style": "heartfelt", "text": "..."} — warm and sincere without guilt or drama
-3. {"style": "direct", "text": "..."} — clear, honest, and polite invitation to catch up
+1. {"style": "casual", "text": "<write a real light, relaxed, low-pressure check-in message>"}
+2. {"style": "heartfelt", "text": "<write a real warm and sincere message without guilt or drama>"}
+3. {"style": "direct", "text": "<write a real clear, honest, and polite invitation to catch up>"}
 
-Keep each draft <= 320 characters and preserve the contact's name (${params.contactName}) accurately.`;
+Keep each draft between 20 and 320 characters (never placeholders like "...") and preserve the contact's name (${params.contactName}) accurately.`;
 }
 
 export async function generateReconnectDrafts(params: {

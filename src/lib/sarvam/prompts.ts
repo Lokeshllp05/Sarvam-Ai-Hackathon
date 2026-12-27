@@ -46,11 +46,11 @@ ${params.memorySummary ? `Approved summary: ${params.memorySummary}\n` : ""}User
 ${params.memoryText}
 """
 
-Generate EXACTLY 3 distinct conversation starters for a real phone call, grounded ONLY in the memory above.
+Generate EXACTLY 3 distinct, complete-sentence conversation starters for a real phone call, grounded ONLY in the memory above.
 Return a JSON object with key "suggestions" containing an array of 3 objects in this exact order:
-1. {"style": "casual", "text": "..."} — relaxed, everyday opener
-2. {"style": "heartfelt", "text": "..."} — warm, appreciative opener without guilt or exaggeration
-3. {"style": "curious", "text": "..."} — gentle open-ended question inviting the other person to share
+1. {"style": "casual", "text": "<write a real relaxed, everyday 1-sentence opener referencing the memory>"}
+2. {"style": "heartfelt", "text": "<write a real warm, appreciative 1-sentence opener without guilt or exaggeration>"}
+3. {"style": "curious", "text": "<write a real gentle open-ended question inviting the other person to share>"}
 
-Each "text" must be <= 220 characters and never claim unstated facts.`;
+Each "text" must be a complete sentence (20 to 220 characters, never placeholders like "...") and never claim unstated facts.`;
 }
