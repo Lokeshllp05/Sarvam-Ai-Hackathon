@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCircle2, Copy, Loader2, Phone, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { Check, CheckCircle2, Copy, Loader2, Phone, ShieldAlert, Sparkles } from "lucide-react";
 import { buildSafeTelHref, INTERACTION_TYPES } from "@/lib/validations";
 import type { Interaction, Relationship } from "@/types/database";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function CallHandoffActions({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastLoggedId, setLastLoggedId] = useState<string | null>(null);
 
   const telHref = buildSafeTelHref(relationship.phone_number);
   const isDoNotContact = relationship.contact_status === "do_not_contact";
@@ -73,6 +75,9 @@ export function CallHandoffActions({
 
       setNotes("");
       setConfirmOpen(false);
+      setLastLoggedId(
+        payload.interaction?.notes?.trim() ? payload.interaction.id : null
+      );
       onInteractionLogged(payload.interaction);
     } catch {
       setError("Network error while saving your conversation log.");
@@ -141,6 +146,16 @@ export function CallHandoffActions({
           <CheckCircle2 className="mr-1.5 h-4 w-4" />
           Log completed call
         </Button>
+
+        {lastLoggedId && (
+          <Link
+            href={`/reminders?interaction=${lastLoggedId}&contact=${relationship.id}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Sparkles className="mr-1.5 h-3.5 w-3.5 text-amber-700" />
+            Extract follow-up
+          </Link>
+        )}
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

@@ -64,6 +64,30 @@ export async function POST(request: Request) {
     );
   }
 
+  // Guard against accidental rapid duplicate submissions within 15 seconds
+  const recentCutoff = new Date(Date.now() - 15_000).toISOString();
+  const recentQuery = auth.supabase
+    .from("interactions")
+    .select("id")
+    .eq("user_id", auth.user.id)
+    .eq("relationship_id", parsed.data.relationship_id)
+    .eq("interaction_type", parsed.data.interaction_type)
+    .eq("notes", parsed.data.notes)
+    .gte("created_at", recentCutoff)
+    .limit(1);
+
+  const recentResult =
+    typeof recentQuery?.maybeSingle === "function"
+      ? await recentQuery.maybeSingle()
+      : { data: null };
+
+  if (recentResult?.data) {
+    return NextResponse.json(
+      { error: "This conversation was already logged a moment ago." },
+      { status: 409 }
+    );
+  }
+
   const { data, error } = await auth.supabase.rpc(
     "log_confirmed_interaction",
     {

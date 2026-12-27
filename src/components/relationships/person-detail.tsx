@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowLeft, MessageSquareHeart, Pencil, PhoneCall, Trash2 } from "lucide-react";
-import type { Interaction, Relationship } from "@/types/database";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, MessageSquareHeart, Mic, Pencil, Phone, PhoneCall, Sparkles, Sprout, Trash2, Volume2 } from "lucide-react";
+import { computeGardenMilestone } from "@/lib/garden";
+import { buildSafeTelHref } from "@/lib/validations";
+import type { Interaction, Memory, Relationship } from "@/types/database";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -27,15 +29,20 @@ import {
 export function PersonDetailView({
   initialRelationship,
   initialInteractions,
+  initialMemories,
 }: {
   initialRelationship: Relationship;
   initialInteractions: Interaction[];
+  initialMemories: Memory[];
 }) {
   const router = useRouter();
   const [relationship, setRelationship] =
     useState<Relationship>(initialRelationship);
   const [interactions, setInteractions] =
     useState<Interaction[]>(initialInteractions);
+  const memories = initialMemories;
+  const telHref = buildSafeTelHref(relationship.phone_number);
+  const garden = computeGardenMilestone(interactions.length);
   const [editOpen, setEditOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,9 +143,13 @@ export function PersonDetailView({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {formatLastContacted(relationship.last_contacted_at)}
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{formatLastContacted(relationship.last_contacted_at)}</span>
+            <Badge variant="outline" className="gap-1">
+              <Sprout className="h-3 w-3 text-emerald-700" />
+              {garden.label} ({interactions.length})
+            </Badge>
+          </div>
 
           {relationship.notes && (
             <div className="rounded-lg bg-muted/50 p-3 text-sm">
@@ -150,6 +161,97 @@ export function PersonDetailView({
             relationship={relationship}
             onInteractionLogged={handleInteractionLogged}
           />
+
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
+            <Link
+              href={`/reconnect?contact=${relationship.id}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <MessageSquareHeart className="h-3.5 w-3.5 mr-1.5" />
+              {relationship.contact_status === "do_not_contact"
+                ? "Private reflection"
+                : "Draft message"}
+            </Link>
+            {relationship.contact_status !== "do_not_contact" && (
+              <Link
+                href={`/voice-studio?contact=${relationship.id}`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <Volume2 className="h-3.5 w-3.5 mr-1.5" />
+                Voice Studio
+              </Link>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-700" />
+                Memories &amp; conversation starters ({memories.length})
+              </CardTitle>
+              <CardDescription>
+                Grounded openers derived strictly from memories you shared.
+              </CardDescription>
+            </div>
+            <Link
+              href={`/memories?contact=${relationship.id}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <Mic className="h-3.5 w-3.5 mr-1.5" />
+              Add memory
+            </Link>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {memories.length === 0 ? (
+            <div className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
+              No saved memories for {relationship.name} yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {memories.map((mem) => (
+                <div key={mem.id} className="rounded-lg border p-3 space-y-2">
+                  <p className="text-sm font-medium">
+                    {mem.memory_summary || mem.edited_transcript}
+                  </p>
+                  {Array.isArray(mem.suggestions) &&
+                    mem.suggestions.length > 0 && (
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {mem.suggestions.map((s) => (
+                          <div
+                            key={`${mem.id}-${s.style}`}
+                            className="rounded-md bg-muted/40 p-2.5 text-xs space-y-1.5"
+                          >
+                            <Badge variant="outline" className="capitalize">
+                              {s.style}
+                            </Badge>
+                            <p className="text-sm leading-snug">{s.text}</p>
+                            {telHref &&
+                              relationship.contact_status !==
+                                "do_not_contact" && (
+                                <a
+                                  href={telHref}
+                                  className={buttonVariants({
+                                    variant: "outline",
+                                    size: "xs",
+                                  })}
+                                >
+                                  <Phone className="h-3 w-3 mr-1" />
+                                  Call with opener
+                                </a>
+                              )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 

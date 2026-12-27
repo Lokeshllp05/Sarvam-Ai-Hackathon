@@ -2,10 +2,21 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, HeartHandshake, Plus, Users } from "lucide-react";
+import { format } from "date-fns";
+import {
+  ArrowRight,
+  BellRing,
+  CalendarClock,
+  HeartHandshake,
+  Mic,
+  Plus,
+  Sprout,
+  Users,
+} from "lucide-react";
+import { computeGardenMilestone } from "@/lib/garden";
 import { computeRelationshipPulse } from "@/lib/pulse";
-import type { Interaction, Relationship } from "@/types/database";
-import { Button } from "@/components/ui/button";
+import type { FollowUp, Interaction, Relationship } from "@/types/database";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -25,12 +36,14 @@ import {
 interface DashboardViewProps {
   initialRelationships: Relationship[];
   initialInteractions: Interaction[];
+  initialFollowUps: FollowUp[];
   displayName: string;
 }
 
 export function DashboardView({
   initialRelationships,
   initialInteractions,
+  initialFollowUps,
   displayName,
 }: DashboardViewProps) {
   const [relationships, setRelationships] =
@@ -55,6 +68,25 @@ export function DashboardView({
 
     return { due, connected, notStarted, paused };
   }, [relationships]);
+
+  const garden = useMemo(
+    () => computeGardenMilestone(interactions.length),
+    [interactions.length]
+  );
+
+  const activeFollowUps = useMemo(() => {
+    const activeRelMap = new Map(
+      relationships
+        .filter((r) => r.contact_status === "active" && r.reminders_enabled)
+        .map((r) => [r.id, r])
+    );
+    return initialFollowUps
+      .filter((f) => f.status === "pending" && activeRelMap.has(f.relationship_id))
+      .map((f) => ({
+        followUp: f,
+        contact: activeRelMap.get(f.relationship_id)!,
+      }));
+  }, [initialFollowUps, relationships]);
 
   function handleSaved(saved: Relationship) {
     setRelationships((prev) => {
@@ -96,13 +128,22 @@ export function DashboardView({
           </p>
         </div>
 
-        <Button
-          onClick={() => setCreateOpen(true)}
-          className="w-full sm:w-auto shrink-0"
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          Add contact
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/memories"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Mic className="mr-1.5 h-4 w-4" />
+            Record memory
+          </Link>
+          <Button
+            onClick={() => setCreateOpen(true)}
+            className="shrink-0"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add contact
+          </Button>
+        </div>
       </div>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -124,13 +165,64 @@ export function DashboardView({
             <CardTitle className="text-2xl">{summary.notStarted}</CardTitle>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-1 pt-4 px-4">
-            <CardDescription>Confirmed calls</CardDescription>
-            <CardTitle className="text-2xl">{interactions.length}</CardTitle>
-          </CardHeader>
-        </Card>
+        <Link href="/garden" className="block">
+          <Card className="h-full hover:border-emerald-300 transition-colors">
+            <CardHeader className="pb-1 pt-4 px-4">
+              <CardDescription className="flex items-center gap-1">
+                <Sprout className="h-3.5 w-3.5 text-emerald-700" />
+                Garden stage
+              </CardDescription>
+              <CardTitle className="text-xl flex items-baseline gap-2">
+                <span>{garden.label}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({interactions.length} calls)
+                </span>
+              </CardTitle>
+            </CardHeader>
+          </Card>
+        </Link>
       </section>
+
+      {activeFollowUps.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <BellRing className="h-4 w-4 text-amber-700" />
+              Follow-up reminders ({activeFollowUps.length})
+            </h2>
+            <Link
+              href="/reminders"
+              className="text-xs font-medium text-amber-900 hover:underline inline-flex items-center gap-1"
+            >
+              Manage reminders
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {activeFollowUps.slice(0, 4).map(({ followUp, contact }) => (
+              <Card key={followUp.id}>
+                <CardContent className="py-3.5 px-4 flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-medium truncate">
+                      {followUp.topic}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {contact.name} •{" "}
+                      {format(new Date(followUp.remind_at), "PP")}
+                    </p>
+                  </div>
+                  <Link
+                    href="/reminders"
+                    className={buttonVariants({ variant: "outline", size: "xs" })}
+                  >
+                    Open
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {relationships.length === 0 ? (
         <Card className="border-dashed">
@@ -215,12 +307,24 @@ export function DashboardView({
                       onInteractionLogged={handleInteractionLogged}
                       compact
                     />
-                    <div>
+                    <div className="flex flex-wrap items-center gap-3">
                       <Link
                         href={`/people/${rel.id}`}
                         className="text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-4"
                       >
                         View details &amp; call history
+                      </Link>
+                      <Link
+                        href={`/memories?contact=${rel.id}`}
+                        className="text-xs font-medium text-amber-900 hover:underline"
+                      >
+                        Add memory
+                      </Link>
+                      <Link
+                        href={`/reconnect?contact=${rel.id}`}
+                        className="text-xs font-medium text-amber-900 hover:underline"
+                      >
+                        Reconnect
                       </Link>
                     </div>
                   </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/env";
-import type { Interaction, Relationship } from "@/types/database";
+import type { FollowUp, Interaction, Relationship } from "@/types/database";
 import { AppShell } from "@/components/layout/app-shell";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,25 +61,36 @@ async function DashboardContent() {
     redirect("/auth/login");
   }
 
-  const [{ data: profile }, { data: relationships }, { data: interactions }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("relationships")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("interactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("occurred_at", { ascending: false })
-        .limit(50),
-    ]);
+  const [
+    { data: profile },
+    { data: relationships },
+    { data: interactions },
+    { data: followUps },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("relationships")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("interactions")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("occurred_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("follow_ups")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .order("remind_at", { ascending: true })
+      .limit(20),
+  ]);
 
   const displayName =
     profile?.display_name ||
@@ -91,6 +102,7 @@ async function DashboardContent() {
       <DashboardView
         initialRelationships={(relationships ?? []) as Relationship[]}
         initialInteractions={(interactions ?? []) as Interaction[]}
+        initialFollowUps={(followUps ?? []) as FollowUp[]}
         displayName={displayName}
       />
     </AppShell>

@@ -73,10 +73,36 @@ describe("Day 1 API route contracts (mocked Supabase session)", () => {
       data: { id: "11111111-1111-4111-8111-111111111111" },
       error: null,
     });
-    const eqUser = vi.fn(() => ({ maybeSingle }));
-    const eqId = vi.fn(() => ({ eq: eqUser }));
-    const select = vi.fn(() => ({ eq: eqId }));
-    const from = vi.fn(() => ({ select }));
+    const dupMaybeSingle = vi.fn().mockResolvedValue({
+      data: null,
+      error: null,
+    });
+    const from = vi.fn((table: string) => {
+      if (table === "relationships") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({ maybeSingle }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  gte: () => ({
+                    limit: () => ({ maybeSingle: dupMaybeSingle }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      };
+    });
     const rpc = vi.fn().mockResolvedValue({
       data: {
         id: "22222222-2222-4222-8222-222222222222",

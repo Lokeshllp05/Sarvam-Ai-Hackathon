@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import { isValidUuid } from "@/lib/api/helpers";
-import type { Interaction, Relationship } from "@/types/database";
+import type { Interaction, Memory, Relationship } from "@/types/database";
 import { AppShell } from "@/components/layout/app-shell";
 import { PersonDetailView } from "@/components/relationships/person-detail";
 
@@ -30,7 +30,11 @@ async function PersonDetailContent({
     redirect("/auth/login");
   }
 
-  const [{ data: relationship }, { data: interactions }] = await Promise.all([
+  const [
+    { data: relationship },
+    { data: interactions },
+    { data: memories },
+  ] = await Promise.all([
     supabase
       .from("relationships")
       .select("*")
@@ -43,6 +47,13 @@ async function PersonDetailContent({
       .eq("relationship_id", id)
       .eq("user_id", user.id)
       .order("occurred_at", { ascending: false }),
+    supabase
+      .from("memories")
+      .select("*")
+      .eq("relationship_id", id)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
 
   if (!relationship) {
@@ -54,6 +65,7 @@ async function PersonDetailContent({
       <PersonDetailView
         initialRelationship={relationship as Relationship}
         initialInteractions={(interactions ?? []) as Interaction[]}
+        initialMemories={(memories ?? []) as Memory[]}
       />
     </AppShell>
   );

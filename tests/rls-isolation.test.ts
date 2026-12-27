@@ -129,5 +129,105 @@ describe.skipIf(!hasLiveConfig)("Two-user Supabase RLS isolation", () => {
       .eq("id", relA.id)
       .single();
     expect(updatedRelA?.last_contacted_at).not.toBeNull();
+
+    // User A inserts a memory and a reconnection draft
+    const { data: memA, error: memAErr } = await clientA
+      .from("memories")
+      .insert({
+        user_id: userAData.user!.id,
+        relationship_id: relA.id,
+        original_transcript: "Mango tree stories",
+        edited_transcript: "Grandma told us mango tree stories",
+        is_approved: true,
+        memory_summary: "The user remembers mango tree stories.",
+        topics: ["mango tree"],
+        suggestions: [],
+        language_code: "te-IN",
+      })
+      .select()
+      .single();
+    expect(memAErr).toBeNull();
+    expect(memA).toBeTruthy();
+
+    const { data: draftA, error: draftAErr } = await clientA
+      .from("reconnection_drafts")
+      .insert({
+        user_id: userAData.user!.id,
+        relationship_id: relA.id,
+        style: "casual",
+        situation: "Checking in",
+        original_text: "Hey Grandma!",
+        edited_text: "Hey Grandma!",
+      })
+      .select()
+      .single();
+    expect(draftAErr).toBeNull();
+    expect(draftA).toBeTruthy();
+
+    // User B cannot read or insert memories/drafts for User A's relationship
+    const { data: bReadsMem } = await clientB
+      .from("memories")
+      .select("*")
+      .eq("id", memA.id);
+    expect(bReadsMem).toEqual([]);
+
+    const { error: bInsertMemErr } = await clientB.from("memories").insert({
+      user_id: userBData.user!.id,
+      relationship_id: relA.id,
+      original_transcript: "Hack",
+      edited_transcript: "Hack",
+      is_approved: true,
+    });
+    expect(bInsertMemErr).not.toBeNull();
+
+    const { data: bReadsDraft } = await clientB
+      .from("reconnection_drafts")
+      .select("*")
+      .eq("id", draftA.id);
+    expect(bReadsDraft).toEqual([]);
+
+    const { error: bInsertDraftErr } = await clientB
+      .from("reconnection_drafts")
+      .insert({
+        user_id: userBData.user!.id,
+        relationship_id: relA.id,
+        style: "casual",
+        original_text: "Hack",
+        edited_text: "Hack",
+      });
+    expect(bInsertDraftErr).not.toBeNull();
+
+    // User A inserts a follow-up tied to User A's relationship + interaction
+    const { data: fuA, error: fuAErr } = await clientA
+      .from("follow_ups")
+      .insert({
+        user_id: userAData.user!.id,
+        relationship_id: relA.id,
+        interaction_id: rpcRow.id,
+        topic: "Mango tree sapling",
+        suggested_message: "Grandma, how is the mango sapling doing?",
+        remind_at: "2027-01-03T09:00:00.000Z",
+        status: "pending",
+      })
+      .select()
+      .single();
+    expect(fuAErr).toBeNull();
+    expect(fuA).toBeTruthy();
+
+    // User B cannot read or insert follow-ups against User A's relationship or interaction
+    const { data: bReadsFu } = await clientB
+      .from("follow_ups")
+      .select("*")
+      .eq("id", fuA.id);
+    expect(bReadsFu).toEqual([]);
+
+    const { error: bInsertFuErr } = await clientB.from("follow_ups").insert({
+      user_id: userBData.user!.id,
+      relationship_id: relA.id,
+      interaction_id: rpcRow.id,
+      topic: "Unauthorized follow-up",
+      remind_at: "2027-01-03T09:00:00.000Z",
+    });
+    expect(bInsertFuErr).not.toBeNull();
   }, 30_000);
 });
